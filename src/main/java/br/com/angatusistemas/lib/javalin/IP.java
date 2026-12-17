@@ -99,6 +99,28 @@ public final class IP {
     }
 
     /**
+     * Network the client counts as in an abuse tally: the address itself for IPv4, the {@code /64} for IPv6.
+     *
+     * @param request Javalin request context
+     * @return The key, or {@code null} for a private, local or unreadable address, which is never one person
+     */
+    public static String networkKey(Context request) {
+        String ip = get(request);
+        return isPrivateOrLocal(ip) ? null : JavalinAPI.rateLimitSubject(ip);
+    }
+
+    /**
+     * The IPv6 {@code /48} the client belongs to, a second, wider tally for whoever owns many {@code /64}.
+     *
+     * @param request Javalin request context
+     * @return The prefix, or {@code null} for IPv4 and for a private, local or unreadable address
+     */
+    public static String widerNetworkKey(Context request) {
+        String ip = get(request);
+        return isPrivateOrLocal(ip) ? null : JavalinAPI.ipv6Network(ip);
+    }
+
+    /**
      * O IP é de loopback, de rede privada, link-local ou CGNAT?
      *
      * <p>Um endereço assim atrás do servidor é, na prática, um proxy ou uma rede compartilhada:

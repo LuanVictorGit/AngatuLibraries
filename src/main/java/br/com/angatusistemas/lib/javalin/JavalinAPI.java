@@ -42,6 +42,7 @@ import br.com.angatusistemas.lib.javalin.classes.RouteRateLimitConfig;
 import br.com.angatusistemas.lib.javalin.classes.SlidingWindowCounter;
 import br.com.angatusistemas.lib.javalin.classes.SuspectIp;
 import br.com.angatusistemas.lib.javalin.html.HtmlRouteAPI;
+import br.com.angatusistemas.lib.antibot.AntiBot;
 import br.com.angatusistemas.lib.javalin.routes.Route;
 import br.com.angatusistemas.lib.task.Task;
 import io.javalin.Javalin;
@@ -720,6 +721,7 @@ public final class JavalinAPI {
 
             javalinInstance = javalin; // Route exige a instância para ser construída
             registerSecurityHandler(javalin);
+            AntiBot.register(javalin);
             registerAllRoutes();
             if (beforeStart != null) beforeStart.accept(javalin);
 

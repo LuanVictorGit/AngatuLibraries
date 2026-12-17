@@ -32,7 +32,7 @@ R18 source legível, build protege, dist publica · R19 ofuscação restrita ao 
 visto rodando antes de ser entregue · R22 o cliente é hostil: presuma um proxy interceptando ·
 R23 cookie HttpOnly, token fora da URL, autorização em toda rota · R24 rota WS confere a sessão
 dentro dela · R25 nunca usar cache sem pedido · R26 pagamento e IA pela API do AngatuCRM ·
-R27 Turnstile: chaves no `.env` e aviso na política de privacidade · R28 perguntar a estratégia de
+R27 rota pública sensível protegida pelo antibot da biblioteca, com cota quando envia SMS ou custa dinheiro · R28 perguntar a estratégia de
 compressão antes de salvar imagem · R29 testar sempre no servidor real e automatizado — serviço em JUnit, rota no AngatuLib em processo, e JAR mais contêiner antes de entregar · R30 mídia e texto de
 apresentação protegidos de cópia casual, por elemento e nunca na página inteira — telefone, endereço,
 PIX, código de pedido e campo de formulário continuam copiáveis · R32 código morto e arquivo órfão são
@@ -63,12 +63,12 @@ atribuição**, inclusive a que o próprio ambiente injeta sozinho. Conferir ant
 
 ### Decisões registradas deste projeto
 - Compressão de imagem (G2): não se aplica — é decisão de cada projeto que usa a biblioteca
-- Turnstile (G4): não se aplica — a biblioteca não tem tela
 - Proteção de conteúdo (R30): não se aplica — a biblioteca não tem tela
 - Limpeza inicial (R32): feita em 23/09/2026 — `CachedHtml` e `ContentLoader` (API pública sem nenhum uso) marcados `@Deprecated(forRemoval = true)` em vez de apagados, por serem API de biblioteca; travas por registro e `CURRENT_READ` do `Saveable` removidos com o novo desenho
 - Login (R33): não se aplica
 - Filtro de IP (R34): é de cada projeto; a biblioteca entrega `IP.get(ctx)` com a regra de proxy, que o filtro usa
 - obsidian-skills em `.claude/skills/` (R42): commit `3ccff53`
+- Antibot (G4): é o da própria biblioteca (`antibot/`), que substitui o Turnstile nos projetos novos
 - Cache (G3): não usar — `AssetsAPI` com cache desligado por padrão; páginas lidas a cada requisição
 <!-- AngatuLibrariesSkill:end -->
 
@@ -142,6 +142,8 @@ projetos consumidores sobem o hash.
 - `javalin/` — `JavalinAPI` (servidor, filtro de segurança, rate limit), `RequestLog` (log de
   requisições), `IP` (IP do cliente), `AssetsAPI`, `html/HtmlRouteAPI` (páginas de `public/`),
   `routes/Route`, `classes/` (entidades e tipos do rate limit e do log)
+- `antibot/` — `AntiBot` (declarar e exigir), `AntiBotPolicy` (cotas); o resto é package-private.
+  O script do frontend fica em `src/main/resources/angatu/antibot/antibot.js`
 - `database/` — `Saveable` (fachada pública) e `PersistenceException`; o resto é package-private:
   `Database` (roteia leitura, escrita e transação), `WriterTurn` (a vez de gravar), `Transaction`,
   `GroupCommit` (gravações avulsas concorrentes numa transação só), `BatchWriter` (`saveAll`),
@@ -195,6 +197,11 @@ mesmo em Docker. `SaveableBenchmark` (`@Tag("benchmark")`) fica fora do `mvn tes
   recusado. Pedido de interrupção não derruba espera nem gravação — volta à thread no fim.
   `shutdown()` espera as leituras em curso antes de fechar os pools.
 - **IP do cliente:** sempre por `IP.get(ctx)` — nunca `X-Forwarded-For` direto.
+- **Antibot:** `protect` antes da subida; `JavalinAPI.setup` registra `/antibot/*`, fora do rate
+  limit (a punição dele bane um IP de operadora inteiro). Pedir desafio não toca no banco; nada é
+  gravado antes de uma prova de trabalho válida; cada desafio gera uma prova, gasta uma vez, junto
+  das cotas, numa transação. O score só escala a dificuldade, nunca bloqueia. Nomes de tabela
+  `antibot_*`, motivos do `X-AntiBot-Reason` e a API do `antibot.js` são contrato público.
 - **Só HTTP:** a biblioteca roda atrás do Coolify, que termina o TLS; não há modo HTTPS nem
   pasta de certificados. O construtor e o `setup` antigos com `manageSsl = true` falham na hora
   (`UnsupportedOperationException`), antes de qualquer efeito global.

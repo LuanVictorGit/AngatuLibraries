@@ -493,6 +493,40 @@ A rota WebSocket (`super("/ws/canal", ws -> …)`) passa pelo bloqueio e pelo ra
 
 **Rota da própria biblioteca:** `GET /image?id=…` serve as imagens gravadas pelo `ImageAPI` (entidade `Image`) para qualquer um que tenha o id — não guarde imagem privada nela. Os nomes `Image`, `Key`, `PermanentBlock`, `SuspectIp` e `RouteRateLimitConfig` são entidades da biblioteca: uma entidade do projeto com o mesmo nome cairia na mesma tabela.
 
+### 🛡️ Antibot (AntiBot)
+
+Protege uma rota pública sensível (código por SMS ou e-mail, login, cadastro, formulário) sem
+serviço externo. A decisão é sempre do servidor; o risco só aumenta a dificuldade (prova de
+trabalho e, acima disso, uma caixa de confirmação), sem bloquear ninguém por pontuação.
+
+```java
+// ANTES de new AngatuLib(...)
+AntiBot.protect("contato");
+AntiBot.protect("enviar-sms", AntiBotPolicy.sensitive()
+        .perSubject(1, Duration.ofMinutes(1))
+        .global(200, Duration.ofDays(1)));
+
+// primeira linha da rota protegida
+AntiBot.require(ctx, "enviar-sms", telefoneE164);
+```
+
+```html
+<script src="/antibot/antibot.js" defer></script>
+<form data-antibot="contato" method="post" action="/contato">…</form>
+<script>
+  // ou, em JavaScript:
+  // AngatuAntiBot.fetch('enviar-sms', '/api/sms', { method: 'POST', body: … })
+</script>
+```
+
+A prova é de uso único, presa à ação, ao cookie do navegador e a 3 minutos. Recusas saem como
+`403`/`429` com o motivo no cabeçalho `X-AntiBot-Reason`. Página e API precisam estar na mesma
+origem. Quem segura o volume de SMS é a **cota** (`perSubject`, `global`), não a prova de
+trabalho; `global` conta só no banco desta aplicação. Atrás de proxy, declare
+`JavalinAPI.setTrustedProxyHops`. Variáveis opcionais: `ANTIBOT_SECRET` (32+ caracteres; sem
+ela, a chave é sorteada e guardada no banco) e `ANTIBOT_COOKIE_SECURE=false` (só para testar por
+HTTP na rede local). Exige `javalin`, `reflections`, `sqlite-jdbc`, `HikariCP` e `gson`.
+
 ### 🗄️ Persistência automática (Saveable)
 
 Qualquer classe pode ser persistida em SQLite herdando `Saveable`:
