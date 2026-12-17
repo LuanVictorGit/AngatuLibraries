@@ -503,7 +503,7 @@ trabalho e, acima disso, uma caixa de confirmação), sem bloquear ninguém por 
 // ANTES de new AngatuLib(...)
 AntiBot.protect("contato");
 AntiBot.protect("enviar-sms", AntiBotPolicy.sensitive()
-        .perSubject(1, Duration.ofMinutes(1)));
+        .perSubject(1, Duration.ofMinutes(5)));
 
 // primeira linha da rota protegida
 AntiBot.require(ctx, "enviar-sms", telefoneE164);

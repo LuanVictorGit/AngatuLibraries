@@ -8,7 +8,7 @@ import java.util.Objects;
 /**
  * How one protected action behaves. {@link #standard()} is an invisible proof of work that escalates with risk;
  * {@link #sensitive()} also asks for the checkbox from the start, for actions that cost money or a phone's SIM.
- * {@link #perSubject} and {@link #global} add quotas, counted in fixed windows when the proof is spent: they are
+ * {@link #perSubject} and {@link #global} add quotas, counted when the proof is spent: they are
  * what bounds the volume, since a proof of work only slows a determined script. A quota is counted in the
  * application's own database; it does not see other systems sharing the same gateway.
  *
@@ -16,7 +16,7 @@ import java.util.Objects;
  */
 public final class AntiBotPolicy {
 
-    // At most limit accepted proofs in each window of this length, aligned to the clock.
+    // At most limit accepted proofs in a window of this length, opened by the first of them.
     public record Quota(int limit, Duration window) {
 
         public Quota {

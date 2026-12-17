@@ -93,7 +93,7 @@ final class AntiBotHttp {
         int dot = token.indexOf('.');
         AntiBotStore.Spent spent = AntiBotStore.consume(token.substring(0, dot),
                 AntiBotChallenge.digest(token.substring(dot + 1)), action, AntiBotChallenge.digest(browser),
-                slots(action, policy, subject, now), now);
+                slots(action, policy, subject), now);
         if (spent.refusal() == null) return;
         if (spent.refusal() == AntiBotStore.Refusal.RATE_LIMITED) {
             ctx.header("Retry-After", String.valueOf((spent.retryAfterMs() + 999) / 1000));
@@ -102,22 +102,20 @@ final class AntiBotHttp {
         throw refuse(ctx, 403, spent.refusal().name());
     }
 
-    private static List<AntiBotStore.Slot> slots(String action, AntiBotPolicy policy, String subject, long now) {
+    private static List<AntiBotStore.Slot> slots(String action, AntiBotPolicy policy, String subject) {
         List<AntiBotStore.Slot> slots = new ArrayList<>();
         for (AntiBotPolicy.Quota quota : policy.subjectQuotas()) {
-            slots.add(slot("subject", action, subject.trim().toLowerCase(Locale.ROOT), quota, now));
+            slots.add(slot("subject", action, subject.trim().toLowerCase(Locale.ROOT), quota));
         }
-        for (AntiBotPolicy.Quota quota : policy.globalQuotas()) slots.add(slot("global", action, "", quota, now));
+        for (AntiBotPolicy.Quota quota : policy.globalQuotas()) slots.add(slot("global", action, "", quota));
         return slots;
     }
 
-    private static AntiBotStore.Slot slot(String scope, String action, String subject, AntiBotPolicy.Quota quota,
-                                          long now) {
+    private static AntiBotStore.Slot slot(String scope, String action, String subject, AntiBotPolicy.Quota quota) {
         long window = quota.window().toMillis();
-        long bucket = now / window;
         String id = AntiBotChallenge.sign(secret,
-                String.join("\n", "quota", scope, action, subject, String.valueOf(window), String.valueOf(bucket)));
-        return new AntiBotStore.Slot(id, quota.limit(), (bucket + 1) * window);
+                String.join("\n", "quota", scope, action, subject, String.valueOf(window)));
+        return new AntiBotStore.Slot(id, quota.limit(), window);
     }
 
     // Read from the JAR on every request: the library keeps no content cache.

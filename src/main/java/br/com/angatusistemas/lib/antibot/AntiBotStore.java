@@ -26,8 +26,8 @@ final class AntiBotStore {
         static final Spent ACCEPTED = new Spent(null, 0);
     }
 
-    // A quota already resolved to the counter row of the current window.
-    record Slot(String counterId, int limit, long windowEnd) {
+    // A quota already resolved to its counter row.
+    record Slot(String counterId, int limit, long windowMs) {
     }
 
     private AntiBotStore() {
@@ -108,12 +108,14 @@ final class AntiBotStore {
             long retryAfter = 0;
             for (Slot slot : slots) {
                 AntiBotCounter counter = Saveable.findById(AntiBotCounter.class, slot.counterId());
-                if (counter == null) {
+                // The window opens at its first accepted proof, so with a limit of one, two proofs are never accepted
+                // less than a window apart, which a window aligned to the clock would allow at its boundary.
+                if (counter == null || counter.expiresAt <= now) {
                     counter = new AntiBotCounter();
                     counter.id = slot.counterId();
-                    counter.expiresAt = slot.windowEnd();
+                    counter.expiresAt = now + slot.windowMs();
                 }
-                if (counter.count >= slot.limit()) retryAfter = Math.max(retryAfter, slot.windowEnd() - now);
+                if (counter.count >= slot.limit()) retryAfter = Math.max(retryAfter, counter.expiresAt - now);
                 counters.add(counter);
             }
             if (retryAfter > 0) return new Spent(Refusal.RATE_LIMITED, retryAfter);

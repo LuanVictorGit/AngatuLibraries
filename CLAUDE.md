@@ -200,7 +200,7 @@ mesmo em Docker. `SaveableBenchmark` (`@Tag("benchmark")`) fica fora do `mvn tes
 - **Antibot:** `protect` antes da subida; `JavalinAPI.setup` registra `/antibot/*`, fora do rate
   limit (a punição dele bane um IP de operadora inteiro). Pedir desafio não toca no banco; nada é
   gravado antes de uma prova de trabalho válida; cada desafio gera uma prova, gasta uma vez, junto
-  das cotas, numa transação. O score só escala a dificuldade, nunca bloqueia. Nomes de tabela
+  das cotas, numa transação; a janela de uma cota conta a partir do primeiro envio aceito. O score só escala a dificuldade, nunca bloqueia. Nomes de tabela
   `antibot_*`, motivos do `X-AntiBot-Reason` e a API do `antibot.js` são contrato público.
 - **Só HTTP:** a biblioteca roda atrás do Coolify, que termina o TLS; não há modo HTTPS nem
   pasta de certificados. O construtor e o `setup` antigos com `manageSsl = true` falham na hora

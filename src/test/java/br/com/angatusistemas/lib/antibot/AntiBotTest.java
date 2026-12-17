@@ -182,6 +182,21 @@ class AntiBotTest {
     }
 
     @Test
+    @DisplayName("a quota opens again once its window has passed")
+    void quotaReopens() throws Exception {
+        Visitor visitor = new Visitor("10.0.0.3");
+        for (int i = 0; i < 2; i++) {
+            assertEquals(200, visitor.post("/api/t/sms?phone=5511999990003", "{}", visitor.proof("sms")).statusCode());
+        }
+        String token = visitor.proof("sms");
+        assertRefused(visitor.post("/api/t/sms?phone=5511999990003", "{}", token), 429, "RATE_LIMITED");
+        List<String> ids = new ArrayList<>();
+        Saveable.forEach(AntiBotCounter.class, counter -> ids.add(counter.id));
+        for (String id : ids) Saveable.mutate(AntiBotCounter.class, id, counter -> counter.expiresAt = 1);
+        assertEquals(200, visitor.post("/api/t/sms?phone=5511999990003", "{}", token).statusCode());
+    }
+
+    @Test
     @DisplayName("the subject quota ignores letter case")
     void subjectCaseIsIgnored() throws Exception {
         Visitor visitor = new Visitor("10.0.0.2");
@@ -205,7 +220,8 @@ class AntiBotTest {
         String kept = visitor.proof("sms");
         HttpResponse<String> refused = visitor.post("/api/t/sms?phone=5511999990001", "{}", kept);
         assertRefused(refused, 429, "RATE_LIMITED");
-        assertTrue(Long.parseLong(refused.headers().firstValue("Retry-After").orElse("0")) > 0);
+        long wait = Long.parseLong(refused.headers().firstValue("Retry-After").orElse("0"));
+        assertTrue(wait > 3590 && wait <= 3600, "the window must count from the first proof, not the clock: " + wait);
         assertEquals(200, visitor.post("/api/t/sms?phone=5511999990002", "{}", kept).statusCode(),
                 "a refused quota must not spend the proof");
     }
